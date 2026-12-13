@@ -1,0 +1,53 @@
+点灯 · 多平台发布资料
+=========================
+
+在线地址（GitHub Pages，已上线）
+  https://qwqweghjk.github.io/cube/
+  源码在仓库 gh-pages 分支，根目录 index.html + app.js
+
+----------------------------------------
+一、itch.io 上传（kind of project 选 HTML）
+----------------------------------------
+上传文件：点灯-网页版.zip（根目录 index.html + app.js，不要解压上传）
+
+Title:   点灯 / Deng
+Tagline: 点一格，翻一片，点满 25 盏灯
+Project type: HTML
+勾选：This file will be played in the browser
+Embed options: 建议 390 x 844，勾 Mobile friendly、Fullscreen button
+Genre: Puzzle
+Tags: puzzle, lights-out, minimal, mobile, daily, logic
+Pricing: 免费（可开 "Donations" 让玩家自愿付费）
+Cover: 用 cover.png（3:4 竖版，itch 会自动裁；想更好看我可以另出 630x500 横版）
+
+英文简介（可直接粘）
+  Lights Out with 25 lights and a daily puzzle.
+  Tap a cell: it and its four neighbours flip. Light every cell to win.
+  Every tap costs one move and the budget equals the optimal solution,
+  so there is no room for guessing. Undo is free. A hint shows the
+  first move of a shortest solution.
+
+  Three modes: a daily puzzle, 30 levels growing from 3x3 to 5x5,
+  and endless random boards.
+
+中文简介（可直接粘）
+  点一格，它和上下左右一起翻面。把所有灯点亮就赢。
+  每关的步数预算就是最优解，多按一下都过不去；撤销不扣步，
+  提示会给出最短解的第一手。
+  三种玩法：每日一关、30 关闯关、随机不限。
+
+----------------------------------------
+二、CrazyGames 提交
+----------------------------------------
+地址：https://developer.crazygames.com/
+流程：注册开发者账号 → 新建游戏 → 上传构建包（同一个 zip 可用）→ 填资料 → 提交 QA
+审核会要求接入 CrazyGames SDK（广告、存档、加载完成信号），这部分要改代码。
+素材要求通常是 16:9 封面 + 多张截图，我可以按他们的规格另出一套。
+
+----------------------------------------
+三、需要改的地方（如果要长期维护）
+----------------------------------------
+1) CONFIG 在 app.js 顶部：author / freeLevels / passHead / passTail / passHint
+2) 口令规则：灯 + 两位月 + 两位日 + 亮，例：2026-12-13 = 灯1213亮
+3) 存档键都以 deng: 开头，网页版走 localStorage，小红书容器走容器 Storage
+4) 重新部署：改完 index.html / app.js 后，把两个文件提交到 gh-pages 分支即可自动发布
