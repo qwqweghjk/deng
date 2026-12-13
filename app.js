@@ -19,6 +19,9 @@
   var LEVEL_MAX = 30;
   var BUILD = 0;
 
+  // 成绩卡右下角二维码，指向在线版本
+  var CARD_QR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZAAAAGQAQMAAAC6caSPAAAABlBMVEX///8AAABVwtN+AAAACXBIWXMAAA7EAAAOxAGVKw4bAAACMklEQVR4nO3bS3KDMAwGYGVYZMkROApHw0fjKByBJYtMVPTwgzZNN7XrzvxaECfxl5XGyMIhQvQZnGMnup2XRUfD+UEgmpgfckkBAtKCHJ6fMttiSCOPieNoBgFpRGbJ0NWTWPOXaJH8DZnc5ZsDBORvSE5iX1tBQHogms5nbHbzNwcC0j+xUPK08cic3fvqAgSkBsmhZOQgFayVCsNJftiLgYBUIJdY2GaPNpucvAsQkAok3vfZi9eYybK26qXI5AMEpFtiMfKqs/1CXryWscmnM4OAtCDnlkkKhKJFkBqqiyzHuiZfkxgEpDah1OL37VTw2V7BaugX56+vICAtiOSokltcSUP8JXPks6ayVAAB6ZDMn/pVDxttqbXK9paKB6kgIFUJS6lAvruSUZ4YUovA3sdMBgGpTQ5P4ms6B+nuh/w09S6ZXJQKICCVyeyZnG/+u+2pltRLfXnfBwHpibC1COKFyhYBF7FZ7xUEpAWJazLHztWSTkFrlWCjI00FAWlCbIHVJM5Hoh6pVNAk5lelAghIPZLbUKE8of9lv68vICB9kkssz6J9NflEXZjvUYKANCCcY78+u9psYY4tAr5srEBAqhJ/JT8FraehcueKUiZvKd9BQBqQWbJ0Lf8zUrahYp7rfX8FAfknhO24KWnypz4BH1Y5xKIXBKQpyRsrP4DCZXyT/CAgv04sbqmCHYqc3gpyffYKAlKR5Mgt/t3bULqnGmw2v96LgYD0QRA9xgdY2+B55ppWlwAAAABJRU5ErkJggg==';
+
   // ===== 可以改的配置 =====
   var CONFIG = {
     author: '63697258636',  // 你的小红书号，会印在成绩卡上
@@ -573,7 +576,15 @@
     return '随机局';
   }
 
-  function drawCard() {
+  var qrImg = null;
+  function preloadQR() {
+    if (qrImg || !CARD_QR) return;
+    qrImg = new Image();
+    qrImg.onerror = function () { qrImg = { failed: true }; };
+    qrImg.src = CARD_QR;
+  }
+
+  function drawCard(qr) {
     var W = 720, H = 1080;
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
@@ -592,16 +603,16 @@
     g.textAlign = 'center';
     g.fillStyle = '#eef2f9';
     g.font = '800 84px ' + FONT;
-    g.fillText('点灯', W / 2, 138);
+    g.fillText('点灯', W / 2, 130);
 
     g.fillStyle = '#8b95ab';
     g.font = '400 32px ' + FONT;
-    g.fillText(md(today) + ' · ' + modeText(), W / 2, 194);
+    g.fillText(md(today) + ' · ' + modeText(), W / 2, 186);
 
     // 棋盘（开局样式，保留这一局的样子）
-    var total = 466, gap = 15;
+    var total = 430, gap = 14;
     var cell = (total - gap * (S - 1)) / S;
-    var ox = (W - total) / 2, oy = 232;
+    var ox = (W - total) / 2, oy = 222;
     for (var i = 0; i < game.initial.length; i++) {
       var r = Math.floor(i / S), c = i % S;
       var x = ox + c * (cell + gap), y = oy + r * (cell + gap);
@@ -623,7 +634,7 @@
     }
 
     // 完成徽章
-    var by = oy + total + 64;
+    var by = oy + total + 58;
     var label = '✓ 全部点亮';
     g.font = '700 32px ' + FONT;
     var tw = g.measureText(label).width;
@@ -642,31 +653,65 @@
     var stars = m <= game.optimal ? 3 : (m <= game.optimal + 2 ? 2 : 1);
     g.fillStyle = '#ffc24b';
     g.font = '800 50px ' + FONT;
-    g.fillText(m + ' 步 · ' + clockText(game.usedMs), W / 2, by + 116);
+    g.fillText(m + ' 步 · ' + clockText(game.usedMs), W / 2, 782);
     g.fillStyle = '#ffc24b';
     g.font = '700 42px ' + FONT;
-    g.fillText('★★★☆☆☆'.slice(3 - stars, 6 - stars), W / 2, by + 168);
+    g.fillText('★★★☆☆☆'.slice(3 - stars, 6 - stars), W / 2, 832);
 
     g.fillStyle = '#c9d2e2';
     g.font = '500 30px ' + FONT;
     var meta = '最少 ' + game.optimal + ' 步';
     if (game.mode === 'daily') meta += ' · 连续 ' + aliveStreak() + ' 天';
-    g.fillText(meta, W / 2, by + 218);
+    g.fillText(meta, W / 2, 872);
 
-    g.fillStyle = '#6d778c';
-    g.font = '400 28px ' + FONT;
-    g.fillText('@' + CONFIG.author + ' · 每天一关，你也来试试', W / 2, by + 268);
+    // 底部入口板：二维码 + 引导文案
+    roundRect(g, 36, 888, 648, 166, 30);
+    g.fillStyle = 'rgba(255,255,255,.045)';
+    g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.10)';
+    g.lineWidth = 2;
+    g.stroke();
+
+    if (qr) {
+      try { g.drawImage(qr, 56, 898, 146, 146); } catch (e) {}
+      g.textAlign = 'left';
+      g.fillStyle = '#eef2f9';
+      g.font = '700 38px ' + FONT;
+      g.fillText('扫码玩这一关', 222, 968);
+      g.fillStyle = '#8b95ab';
+      g.font = '400 28px ' + FONT;
+      g.fillText('@' + CONFIG.author + ' · 每天一关', 222, 1014);
+    } else {
+      g.textAlign = 'center';
+      g.fillStyle = '#eef2f9';
+      g.font = '700 38px ' + FONT;
+      g.fillText('扫码玩这一关', W / 2, 972);
+      g.fillStyle = '#8b95ab';
+      g.font = '400 28px ' + FONT;
+      g.fillText('@' + CONFIG.author + ' · 每天一关', W / 2, 1016);
+    }
 
     return cv.toDataURL('image/png');
   }
 
   function openCard() {
     if (!game.won) { toast('先通关再生成成绩卡'); return; }
-    cardData = drawCard();
-    $('cardImg').src = cardData;
-    cardMaskEl.classList.add('show');
-  }
+    preloadQR();
 
+    var done = false;
+    function render() {
+      if (done) return;
+      done = true;
+      var img = (qrImg && !qrImg.failed && qrImg.naturalWidth > 0) ? qrImg : null;
+      cardData = drawCard(img);
+      $('cardImg').src = cardData;
+      cardMaskEl.classList.add('show');
+    }
+
+    if (!qrImg || qrImg.failed || qrImg.naturalWidth > 0) { render(); return; }
+    qrImg.onload = render;
+    setTimeout(render, 800);
+  }
   function shareText() {
     var m = game.history.length;
     var stars = m <= game.optimal ? 3 : (m <= game.optimal + 2 ? 2 : 1);
