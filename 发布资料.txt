@@ -2,8 +2,8 @@
 =========================
 
 在线地址（GitHub Pages，已上线）
-  https://qwqweghjk.github.io/cube/
-  源码在仓库 gh-pages 分支，根目录 index.html + app.js
+  https://qwqweghjk.github.io/deng/
+  源码仓库：https://github.com/qwqweghjk/deng （main 分支，根目录 index.html + app.js）
 
 ----------------------------------------
 一、itch.io 上传（kind of project 选 HTML）
@@ -50,4 +50,4 @@ Cover: 用 cover.png（3:4 竖版，itch 会自动裁；想更好看我可以另
 1) CONFIG 在 app.js 顶部：author / freeLevels / passHead / passTail / passHint
 2) 口令规则：灯 + 两位月 + 两位日 + 亮，例：2026-12-13 = 灯1213亮
 3) 存档键都以 deng: 开头，网页版走 localStorage，小红书容器走容器 Storage
-4) 重新部署：改完 index.html / app.js 后，把两个文件提交到 gh-pages 分支即可自动发布
+4) 重新部署：改完 index.html / app.js 后，把两个文件提交到 main 分支即可自动发布
