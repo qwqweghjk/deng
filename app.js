@@ -37,6 +37,42 @@
   function md(d) { return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
   function todayKey() { return ymd(new Date()); }
 
+  /* ================= 分享深链 =================
+     ?d=20261213  打开某一天的每日关
+     ?lv=12       直接进第 12 关（要口令的关卡照样弹口令） */
+  var BASE_URL = 'https://qwqweghjk.github.io/deng/';
+  var DEEP = (function () {
+    var out = {};
+    var q = String((typeof location !== 'undefined' && location.search) || '').replace(/^\?/, '');
+    var parts = q ? q.split('&') : [];
+    for (var i = 0; i < parts.length; i++) {
+      var kv = parts[i].split('=');
+      if (!kv[0]) continue;
+      try { out[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || ''); } catch (e) {}
+    }
+    return out;
+  })();
+
+  function deepDay() {
+    var s = String(DEEP.d || '');
+    if (!/^\d{8}$/.test(s)) return false;
+    var y = +s.slice(0, 4), mo = +s.slice(4, 6), da = +s.slice(6, 8);
+    var t = new Date(y, mo - 1, da);
+    if (t.getFullYear() !== y || t.getMonth() !== mo - 1 || t.getDate() !== da) return false;
+    today = t;
+    dateKey = ymd(t);
+    return true;
+  }
+  function deepLevel() {
+    var n = parseInt(DEEP.lv, 10);
+    return (n >= 1 && n <= 30) ? n : 0;
+  }
+  function shareLink() {
+    if (game.mode === 'daily') return BASE_URL + '?d=' + dateKey.replace(/-/g, '');
+    if (game.mode === 'level') return BASE_URL + '?lv=' + game.level;
+    return BASE_URL;
+  }
+
   /* ================= 平台能力（window.xhs） ================= */
   function api() { return (window.xhs && window.xhs.miniTool) || null; }
   function has(name) {
@@ -677,7 +713,7 @@
       g.textAlign = 'left';
       g.fillStyle = '#eef2f9';
       g.font = '700 38px ' + FONT;
-      g.fillText('扫码玩这一关', 222, 968);
+      g.fillText(game.mode === 'daily' ? '扫码玩这一关' : '扫码玩每日一关', 222, 968);
       g.fillStyle = '#8b95ab';
       g.font = '400 28px ' + FONT;
       g.fillText('@' + CONFIG.author + ' · 每天一关', 222, 1014);
@@ -685,7 +721,7 @@
       g.textAlign = 'center';
       g.fillStyle = '#eef2f9';
       g.font = '700 38px ' + FONT;
-      g.fillText('扫码玩这一关', W / 2, 972);
+      g.fillText(game.mode === 'daily' ? '扫码玩这一关' : '扫码玩每日一关', W / 2, 972);
       g.fillStyle = '#8b95ab';
       g.font = '400 28px ' + FONT;
       g.fillText('@' + CONFIG.author + ' · 每天一关', W / 2, 1016);
@@ -716,7 +752,7 @@
     var m = game.history.length;
     var stars = m <= game.optimal ? 3 : (m <= game.optimal + 2 ? 2 : 1);
     return '点灯 · ' + md(today) + ' · ' + modeText() + ' · ' + m + ' 步 ' + clockText(game.usedMs)
-      + ' · ' + '★★★☆☆☆'.slice(3 - stars, 6 - stars) + ' · 最少 ' + game.optimal + ' 步 · @' + CONFIG.author;
+      + ' · ' + '★★★☆☆☆'.slice(3 - stars, 6 - stars) + ' · 最少 ' + game.optimal + ' 步 · @' + CONFIG.author + ' ' + shareLink();
   }
 
   // 平台不支持时只提示，不伪装成功
@@ -921,7 +957,10 @@
     else introEl.classList.add('show');
     setupReward();
     relabelForWeb();
-    startDaily();
+    deepDay();
+    var lv = deepLevel();
+    if (lv && !needPass(lv)) { startLevel(lv); }
+    else { startDaily(); if (lv) askPass(lv); }
     setInterval(tick, 1000);
   }
 
