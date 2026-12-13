@@ -70,6 +70,9 @@
   function shareLink() {
     if (game.mode === 'daily') return BASE_URL + '?d=' + dateKey.replace(/-/g, '');
     if (game.mode === 'level') return BASE_URL + '?lv=' + game.level;
+    if (game.challenge) {
+      return BASE_URL + '?seed=' + encodeURIComponent(game.seed) + '&p=' + game.presses + '&sz=' + game.size;
+    }
     return BASE_URL;
   }
 
@@ -399,8 +402,12 @@
       sub = '第 ' + game.level + ' 关 / ' + LEVEL_MAX + ' · ' + game.size + '×' + game.size;
       if (game.level > CONFIG.freeLevels && !unlockedToday()) sub += ' · 需口令';
     } else {
-      var rc = Store.num('deng:random:clears');
-      sub = '随机局 · ' + game.size + '×' + game.size + (rc ? (' · 已过 ' + rc + ' 局') : '');
+      if (game.challenge) {
+        sub = '挑战局 · ' + game.size + '×' + game.size + ' · 同一盘面比步数';
+      } else {
+        var rc = Store.num('deng:random:clears');
+        sub = '随机局 · ' + game.size + '×' + game.size + (rc ? (' · 已过 ' + rc + ' 局') : '');
+      }
     }
     subLabelEl.textContent = sub;
     var tabs = tabsEl.querySelectorAll('.tab');
@@ -422,6 +429,8 @@
     game.level = cfg.level || 1;
     game.size = cfg.size;
     game.seed = cfg.seed;
+    game.presses = cfg.presses;
+    game.challenge = !!cfg.challenge;
     game.initial = state.slice();
     game.state = state.slice();
     game.history = [];
@@ -453,9 +462,15 @@
     else presses = [7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13][n - 17];
     startRound({ mode: 'level', level: n, size: size, presses: presses, seed: 'lv-' + n });
   }
+  function randCode() {
+    return Date.now().toString(36) + '-' + Math.floor(Math.random() * 1679616).toString(36);
+  }
   function startRandom() {
     var presses = 8 + Math.floor(Math.random() * 4);
-    startRound({ mode: 'random', size: 5, presses: presses, seed: 'rnd-' + Date.now() + '-' + Math.random() });
+    startRound({ mode: 'random', size: 5, presses: presses, seed: randCode() });
+  }
+  function startChallenge(seed, presses, size) {
+    startRound({ mode: 'random', size: size || 5, presses: presses || 9, seed: seed, challenge: true });
   }
 
   function keepAwake(on) {
@@ -609,6 +624,7 @@
   function modeText() {
     if (game.mode === 'daily') return '每日一关';
     if (game.mode === 'level') return '闯关 · 第 ' + game.level + ' 关';
+    if (game.challenge) return '挑战局';
     return '随机局';
   }
 
@@ -959,7 +975,12 @@
     relabelForWeb();
     deepDay();
     var lv = deepLevel();
-    if (lv && !needPass(lv)) { startLevel(lv); }
+    if (DEEP.seed) {
+      var p = parseInt(DEEP.p, 10) || 9;
+      var sz = parseInt(DEEP.sz, 10) || 5;
+      if (p >= 1 && p <= 30 && (sz === 3 || sz === 4 || sz === 5)) startChallenge(String(DEEP.seed).slice(0, 40), p, sz);
+      else startDaily();
+    } else if (lv && !needPass(lv)) { startLevel(lv); }
     else { startDaily(); if (lv) askPass(lv); }
     setInterval(tick, 1000);
   }
@@ -1009,3 +1030,4 @@
   document.documentElement.style.setProperty('--app-height', window.innerHeight + 'px');
   boot();
 })();
+
